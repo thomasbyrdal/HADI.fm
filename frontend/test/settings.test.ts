@@ -80,7 +80,9 @@ describe("difm-radio-settings", () => {
     expect(el.querySelectorAll(".content > .section:last-of-type .tile").length).toBe(1);
     expect(el.querySelector("[data-action='open-add']")).toBeTruthy();
     expect((el.querySelector("input[name='listen_key']") as HTMLInputElement).value).toBe("");
-    expect(el.textContent).toContain("A listen key is stored on the server");
+    expect(el.querySelector(".key-status.configured")).toBeTruthy();
+    expect(el.textContent).toContain("Listen key is configured.");
+    expect(el.textContent).not.toContain("No listen key stored.");
     expect(el.textContent).not.toContain("stored-listen-key");
     const save = el.querySelector("[data-action='save']") as HTMLButtonElement;
     expect(save.disabled).toBe(true);
@@ -127,6 +129,21 @@ describe("difm-radio-settings", () => {
       );
     });
     expect((el.querySelector("input[name='listen_key']") as HTMLInputElement).value).toBe("");
+  });
+
+  it("shows paste prompt only when no listen key is stored", async () => {
+    const callWS = vi.fn().mockResolvedValue({ ...configPayload(), has_listen_key: false });
+    const el = document.createElement(SETTINGS_ELEMENT) as DifmRadioSettings;
+    document.body.appendChild(el);
+    el.hass = { states: {}, callWS };
+
+    await vi.waitFor(() => {
+      expect(el.querySelector(".key-status.missing")).toBeTruthy();
+    });
+
+    expect(el.textContent).toContain("No listen key stored.");
+    expect(el.textContent).toContain("Paste your Premium listen key");
+    expect(el.querySelector(".key-status.configured")).toBeFalsy();
   });
 
   it("omits listen_key when saving without a replacement", async () => {

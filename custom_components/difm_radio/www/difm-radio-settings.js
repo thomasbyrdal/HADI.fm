@@ -120,12 +120,37 @@ var SETTINGS_STYLES = `
   color: var(--secondary-text-color, #727272);
 }
 .field select,
-.field input[type="text"] {
+.field input[type="text"],
+.field input[type="password"] {
   box-sizing: border-box;
   width: 100%;
   border-radius: 8px;
   padding: 10px 12px;
   font: inherit;
+}
+.key-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+.key-status.configured {
+  background: color-mix(in srgb, var(--success-color, #4caf50) 16%, transparent);
+  color: var(--primary-text-color, #212121);
+  border: 1px solid color-mix(in srgb, var(--success-color, #4caf50) 45%, transparent);
+}
+.key-status.missing {
+  background: color-mix(in srgb, var(--warning-color, #ff9800) 14%, transparent);
+  color: var(--primary-text-color, #212121);
+  border: 1px solid color-mix(in srgb, var(--warning-color, #ff9800) 40%, transparent);
+}
+.key-status strong {
+  font-weight: 600;
 }
 .field select {
   appearance: none;
@@ -150,14 +175,16 @@ var SETTINGS_STYLES = `
   outline: 2px solid var(--primary-color, #03a9f4);
   outline-offset: 2px;
 }
-.field input[type="text"] {
+.field input[type="text"],
+.field input[type="password"] {
   border: 1px solid var(--divider-color, #9e9e9e);
   background: var(--card-background-color, #fff);
   color: var(--primary-text-color, #212121);
   -webkit-text-fill-color: var(--primary-text-color, #212121);
   caret-color: var(--primary-text-color, #212121);
 }
-.field input[type="text"]:focus-visible {
+.field input[type="text"]:focus-visible,
+.field input[type="password"]:focus-visible {
   outline: 2px solid var(--primary-color, #03a9f4);
   outline-offset: 1px;
   border-color: var(--primary-color, #03a9f4);
@@ -809,16 +836,23 @@ var DifmRadioSettings = class extends HTMLElement {
               </div>
               <div class="field">
                 <label for="listen_key">Listen key</label>
+                ${this._config?.has_listen_key ? `<div class="key-status configured" role="status">
+                        <strong>Listen key is configured.</strong>
+                        The stored key is never shown here. Leave the field blank to keep it when you save other settings, or paste a new key below to replace it.
+                      </div>` : `<div class="key-status missing" role="status">
+                        <strong>No listen key stored.</strong>
+                        Paste your Premium listen key below, then save.
+                      </div>`}
                 <input
                   id="listen_key"
                   name="listen_key"
                   type="password"
                   autocomplete="off"
                   spellcheck="false"
-                  placeholder="${this._config?.has_listen_key ? "Listen key is configured \u2014 enter a new key to replace it" : "Paste your Premium listen key"}"
+                  placeholder="${this._config?.has_listen_key ? "Paste a new key only if you want to replace the stored one" : "Paste your Premium listen key"}"
                   aria-label="Listen key"
                 />
-                <p class="field-hint">${this._config?.has_listen_key ? "A listen key is stored on the server and is never shown here. Leave blank to keep it, or enter a new key to replace it." : "From Player Settings on any AudioAddict network site."}</p>
+                <p class="field-hint">From Player Settings on any AudioAddict network site. Saving speaker, quality, or favourites without typing a key leaves the stored key unchanged.</p>
               </div>
             </div>
             <div class="section">

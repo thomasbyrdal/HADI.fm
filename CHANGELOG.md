@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7 — 2026-11-28
+
+- Show a clear configured/missing listen-key status in the settings panel without revealing the key
+- Keep blank listen-key field from overwriting a stored key when saving other settings
+
 ## 0.2.6 — 2026-11-28
 
 - Require admin for `difm_radio/get_config` and `difm_radio/set_config` websocket commands

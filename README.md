@@ -82,7 +82,7 @@ See [docs/releasing.md](docs/releasing.md) for GitHub release notes. The repo sh
 Open **DI.FM Radio** in the sidebar, or use **Configure** on the integration. The panel lets you:
 
 - Change the **default speaker** and **stream quality**
-- See whether a **listen key** is stored and optionally enter a **new** key to replace it (the existing key is never shown in the browser; leave the field blank to keep it)
+- See a clear **listen key configured / missing** status and optionally enter a **new** key to replace it (the existing key is never shown in the browser; leave the field blank to keep it when saving other settings)
 - Manage **favourite stations** as artwork tiles (minus to remove)
 - **Add favourite station**: pick a radio service, click available artwork to select, remove from the selected grid with minus
 

@@ -71,12 +71,37 @@ export const SETTINGS_STYLES = `
   color: var(--secondary-text-color, #727272);
 }
 .field select,
-.field input[type="text"] {
+.field input[type="text"],
+.field input[type="password"] {
   box-sizing: border-box;
   width: 100%;
   border-radius: 8px;
   padding: 10px 12px;
   font: inherit;
+}
+.key-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+.key-status.configured {
+  background: color-mix(in srgb, var(--success-color, #4caf50) 16%, transparent);
+  color: var(--primary-text-color, #212121);
+  border: 1px solid color-mix(in srgb, var(--success-color, #4caf50) 45%, transparent);
+}
+.key-status.missing {
+  background: color-mix(in srgb, var(--warning-color, #ff9800) 14%, transparent);
+  color: var(--primary-text-color, #212121);
+  border: 1px solid color-mix(in srgb, var(--warning-color, #ff9800) 40%, transparent);
+}
+.key-status strong {
+  font-weight: 600;
 }
 .field select {
   appearance: none;
@@ -101,14 +126,16 @@ export const SETTINGS_STYLES = `
   outline: 2px solid var(--primary-color, #03a9f4);
   outline-offset: 2px;
 }
-.field input[type="text"] {
+.field input[type="text"],
+.field input[type="password"] {
   border: 1px solid var(--divider-color, #9e9e9e);
   background: var(--card-background-color, #fff);
   color: var(--primary-text-color, #212121);
   -webkit-text-fill-color: var(--primary-text-color, #212121);
   caret-color: var(--primary-text-color, #212121);
 }
-.field input[type="text"]:focus-visible {
+.field input[type="text"]:focus-visible,
+.field input[type="password"]:focus-visible {
   outline: 2px solid var(--primary-color, #03a9f4);
   outline-offset: 1px;
   border-color: var(--primary-color, #03a9f4);

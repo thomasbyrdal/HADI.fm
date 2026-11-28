@@ -540,20 +540,31 @@ export class DifmRadioSettings extends HTMLElement {
               </div>
               <div class="field">
                 <label for="listen_key">Listen key</label>
+                ${
+                  this._config?.has_listen_key
+                    ? `<div class="key-status configured" role="status">
+                        <strong>Listen key is configured.</strong>
+                        The stored key is never shown here. Leave the field blank to keep it when you save other settings, or paste a new key below to replace it.
+                      </div>`
+                    : `<div class="key-status missing" role="status">
+                        <strong>No listen key stored.</strong>
+                        Paste your Premium listen key below, then save.
+                      </div>`
+                }
                 <input
                   id="listen_key"
                   name="listen_key"
                   type="password"
                   autocomplete="off"
                   spellcheck="false"
-                  placeholder="${this._config?.has_listen_key ? "Listen key is configured — enter a new key to replace it" : "Paste your Premium listen key"}"
+                  placeholder="${
+                    this._config?.has_listen_key
+                      ? "Paste a new key only if you want to replace the stored one"
+                      : "Paste your Premium listen key"
+                  }"
                   aria-label="Listen key"
                 />
-                <p class="field-hint">${
-                  this._config?.has_listen_key
-                    ? "A listen key is stored on the server and is never shown here. Leave blank to keep it, or enter a new key to replace it."
-                    : "From Player Settings on any AudioAddict network site."
-                }</p>
+                <p class="field-hint">From Player Settings on any AudioAddict network site. Saving speaker, quality, or favourites without typing a key leaves the stored key unchanged.</p>
               </div>
             </div>
             <div class="section">
