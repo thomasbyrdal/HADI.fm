@@ -16,7 +16,7 @@ Minimum Home Assistant version: **2025.1.0**.
 - Lovelace card with speaker picker, favourite artwork tiles, now playing, and volume
 - Settings panel (sidebar **DI.FM Radio**, also opened from **Configure**) for:
   - Default speaker and stream quality
-  - Listen key view / edit / clear
+  - Listen key status and replace (the stored key is never sent to the browser)
   - Favourite stations as a scrollable **5-wide** artwork grid
   - **Add favourite station** dialog with radio-service dropdown and dual available/selected grids
 - Services for play, stop, catalogue refresh, and favourite toggles
@@ -47,17 +47,21 @@ Validation uses:
 
 A request without `listen_key` is public and is not treated as success.
 
-## Install from the Marketplace
+## Install from Marketplace / HACS
 
-Home Assistant’s custom-integration catalogue is now **Settings → Marketplace** (formerly HACS).
+Home Assistant’s custom-integration catalogue is **Settings → Marketplace** (formerly HACS).
 
-1. Open **Settings → Marketplace**.
-2. Add this GitHub repository as a **custom repository** of type **Integration** (if it is not already listed).
-3. Download **DI.FM Radio**.
-4. Restart Home Assistant.
-5. Go to **Settings → Devices & services → Add integration → DI.FM Radio**.
+1. Open **Settings → Marketplace** (or **HACS**, depending on your Home Assistant version).
+2. Search for **DI.FM Radio** and download it.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration → DI.FM Radio**.
 
-See [docs/releasing.md](docs/releasing.md) for GitHub release notes. The repo still ships `hacs.json` so Marketplace can discover the integration.
+If search does not list it yet, add a **custom repository** first:
+
+1. In Marketplace / HACS, add this GitHub repository as a custom repository of type **Integration**.
+2. Search for **DI.FM Radio**, download it, restart, then add the integration as above.
+
+See [docs/releasing.md](docs/releasing.md) for GitHub release notes. The repo ships `hacs.json` so Marketplace can discover the integration.
 
 ## Manual / clean install
 
@@ -78,7 +82,7 @@ See [docs/releasing.md](docs/releasing.md) for GitHub release notes. The repo st
 Open **DI.FM Radio** in the sidebar, or use **Configure** on the integration. The panel lets you:
 
 - Change the **default speaker** and **stream quality**
-- View, replace, or clear the **listen key** (Save only when something changed)
+- See whether a **listen key** is stored and optionally enter a **new** key to replace it (the existing key is never shown in the browser; leave the field blank to keep it)
 - Manage **favourite stations** as artwork tiles (minus to remove)
 - **Add favourite station**: pick a radio service, click available artwork to select, remove from the selected grid with minus
 

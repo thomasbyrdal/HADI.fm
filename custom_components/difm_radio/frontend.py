@@ -79,6 +79,26 @@ def www_path() -> Path:
     return Path(__file__).parent / "www"
 
 
+def _www_static_status(path: Path) -> str | None:
+    """Return a warning if www assets are incomplete; None when ready.
+
+    Runs filesystem checks intended for ``async_add_executor_job``.
+    """
+
+    if not path.is_dir():
+        return f"DI.FM Radio card directory is missing: {path}"
+    card_file = path / CARD_FILENAME
+    if not card_file.is_file():
+        return f"DI.FM Radio card loader is missing: {card_file}"
+    card_bundle = path / CARD_BUNDLE_FILENAME
+    if not card_bundle.is_file():
+        return f"DI.FM Radio card bundle is missing: {card_bundle}"
+    settings_file = path / SETTINGS_FILENAME
+    if not settings_file.is_file():
+        return f"DI.FM Radio settings bundle is missing: {settings_file}"
+    return None
+
+
 async def async_register_frontend(hass) -> None:
     """Serve frontend assets, Lovelace card, and settings panel. Safe to call more than once."""
 
@@ -95,20 +115,9 @@ async def _async_register_static_path(hass) -> None:
     if hass.data.get(_PATH_FLAG):
         return
     path = www_path()
-    if not path.is_dir():
-        _LOGGER.warning("DI.FM Radio card directory is missing: %s", path)
-        return
-    card_file = path / CARD_FILENAME
-    if not card_file.is_file():
-        _LOGGER.warning("DI.FM Radio card loader is missing: %s", card_file)
-        return
-    card_bundle = path / CARD_BUNDLE_FILENAME
-    if not card_bundle.is_file():
-        _LOGGER.warning("DI.FM Radio card bundle is missing: %s", card_bundle)
-        return
-    settings_file = path / SETTINGS_FILENAME
-    if not settings_file.is_file():
-        _LOGGER.warning("DI.FM Radio settings bundle is missing: %s", settings_file)
+    status = await hass.async_add_executor_job(_www_static_status, path)
+    if status is not None:
+        _LOGGER.warning("%s", status)
         return
     try:
         from homeassistant.components.http import StaticPathConfig

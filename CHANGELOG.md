@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6 — 2026-11-28
+
+- Require admin for `difm_radio/get_config` and `difm_radio/set_config` websocket commands
+- Stop returning the stored listen key to the settings panel; expose `has_listen_key` and only accept a new key on save
+- Move frontend www filesystem checks off the event loop
+- Lead README install with Marketplace/HACS search; keep custom repository as a fallback
+
 ## 0.2.5 — 2026-11-07
 
 - Load the Lovelace card through a tiny registry-safe loader to avoid intermittent Configuration errors after restart

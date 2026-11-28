@@ -31,7 +31,8 @@ export interface StationOption {
 export interface SettingsConfig {
   default_media_player: string | null;
   stream_quality: string;
-  listen_key: string;
+  /** True when a listen key is stored server-side; the key itself is never sent. */
+  has_listen_key: boolean;
   qualities: QualityOption[];
   media_players: MediaPlayerOption[];
   networks: NetworkOption[];

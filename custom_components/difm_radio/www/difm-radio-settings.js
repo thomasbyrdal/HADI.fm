@@ -626,7 +626,7 @@ var DifmRadioSettings = class extends HTMLElement {
       this._config = data;
       this._speaker = data.default_media_player || data.media_players[0]?.entity_id || "";
       this._quality = data.stream_quality || data.qualities[0]?.value || "";
-      this._listenKey = typeof data.listen_key === "string" ? data.listen_key : "";
+      this._listenKey = "";
       this._favouriteIds = data.favourites.map((item) => String(item.id));
       this._networkKey = data.networks[0]?.key || data.stations[0]?.network || "";
       this._captureBaseline();
@@ -679,25 +679,29 @@ var DifmRadioSettings = class extends HTMLElement {
     this._status = null;
     this._syncSaveButton();
     try {
-      const result = await this._hass.callWS({
+      const payload = {
         type: WS_SET_CONFIG,
         default_media_player: this._speaker,
         stream_quality: this._quality,
-        listen_key: this._listenKey,
         favourites: this._favouriteIds.map(String)
-      });
+      };
+      const nextKey = this._listenKey.trim();
+      if (nextKey) {
+        payload.listen_key = nextKey;
+      }
+      const result = await this._hass.callWS(payload);
       if (this._config) {
         this._config = {
           ...this._config,
           default_media_player: result.default_media_player,
           stream_quality: result.stream_quality,
-          listen_key: result.listen_key,
+          has_listen_key: Boolean(result.has_listen_key),
           favourites: result.favourites
         };
       }
       this._speaker = result.default_media_player;
       this._quality = result.stream_quality;
-      this._listenKey = typeof result.listen_key === "string" ? result.listen_key : "";
+      this._listenKey = "";
       this._favouriteIds = result.favourites.map((item) => String(item.id));
       this._captureBaseline();
       this._status = "Settings saved.";
@@ -808,12 +812,13 @@ var DifmRadioSettings = class extends HTMLElement {
                 <input
                   id="listen_key"
                   name="listen_key"
-                  type="text"
+                  type="password"
                   autocomplete="off"
                   spellcheck="false"
+                  placeholder="${this._config?.has_listen_key ? "Listen key is configured \u2014 enter a new key to replace it" : "Paste your Premium listen key"}"
                   aria-label="Listen key"
                 />
-                <p class="field-hint">From Player Settings on any AudioAddict network site. Clear and save to remove the stored key.</p>
+                <p class="field-hint">${this._config?.has_listen_key ? "A listen key is stored on the server and is never shown here. Leave blank to keep it, or enter a new key to replace it." : "From Player Settings on any AudioAddict network site."}</p>
               </div>
             </div>
             <div class="section">

@@ -67,8 +67,9 @@ def _catalogue() -> Catalogue:
 
 
 class _FakeConnection:
-    def __init__(self) -> None:
+    def __init__(self, *, is_admin: bool = True) -> None:
         self.messages: list[dict] = []
+        self.user = SimpleNamespace(is_admin=is_admin)
 
     def send_result(self, msg_id, result=None):
         self.messages.append(
@@ -118,7 +119,8 @@ async def test_ws_get_and_set_config(hass) -> None:
     assert connection.messages[-1]["success"] is True
     payload = connection.messages[-1]["result"]
     assert payload["default_media_player"] == "media_player.kitchen"
-    assert payload[CONF_LISTEN_KEY] == "valid-listen-key-1"
+    assert payload["has_listen_key"] is True
+    assert CONF_LISTEN_KEY not in payload
     assert payload["favourites"][0]["id"] == "1"
     assert payload["stations"][0]["artwork_url"].startswith("https://")
     assert any(item["entity_id"] == "media_player.kitchen" for item in payload["media_players"])
@@ -132,14 +134,16 @@ async def test_ws_get_and_set_config(hass) -> None:
             CONF_DEFAULT_MEDIA_PLAYER: "media_player.kitchen",
             CONF_STREAM_QUALITY: "premium",
             CONF_FAVOURITES: ["1", "2"],
-            CONF_LISTEN_KEY: "valid-listen-key-1",
         },
     )
     assert connection.messages[-1]["success"] is True
+    assert connection.messages[-1]["result"]["has_listen_key"] is True
+    assert CONF_LISTEN_KEY not in connection.messages[-1]["result"]
     assert entry.options[CONF_STREAM_QUALITY] == "premium"
     assert entry.data[CONF_LISTEN_KEY] == "valid-listen-key-1"
     assert [fav.id for fav in parse_favourites(entry.options[CONF_FAVOURITES])] == ["1", "2"]
 
+    # Blank listen_key must not clear the stored key.
     await ws_set_config(
         hass,
         connection,
@@ -153,5 +157,51 @@ async def test_ws_get_and_set_config(hass) -> None:
         },
     )
     assert connection.messages[-1]["success"] is True
-    assert entry.data[CONF_LISTEN_KEY] == ""
+    assert entry.data[CONF_LISTEN_KEY] == "valid-listen-key-1"
+    assert connection.messages[-1]["result"]["has_listen_key"] is True
 
+
+async def test_ws_commands_require_admin(hass) -> None:
+    hass.states.async_set("media_player.kitchen", "idle", {"friendly_name": "Kitchen"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_LISTEN_KEY: "valid-listen-key-1"},
+        options={
+            CONF_FAVOURITES: [
+                {
+                    "id": "1",
+                    "network": "di",
+                    "key": "trance",
+                    "name": "Trance",
+                }
+            ],
+            CONF_DEFAULT_MEDIA_PLAYER: "media_player.kitchen",
+            CONF_STREAM_QUALITY: "premium_high",
+        },
+    )
+    entry.add_to_hass(hass)
+    entry.runtime_data = SimpleNamespace(
+        coordinator=SimpleNamespace(data=_catalogue()),
+        entity=None,
+        favourites_entity=None,
+        activity=None,
+    )
+
+    connection = _FakeConnection(is_admin=False)
+    await ws_get_config(hass, connection, {"id": 1, "type": WS_TYPE_GET_CONFIG})
+    assert connection.messages[-1]["success"] is False
+    assert connection.messages[-1]["error"]["code"] == "unauthorized"
+
+    await ws_set_config(
+        hass,
+        connection,
+        {
+            "id": 2,
+            "type": WS_TYPE_SET_CONFIG,
+            CONF_DEFAULT_MEDIA_PLAYER: "media_player.kitchen",
+            CONF_STREAM_QUALITY: "premium",
+            CONF_FAVOURITES: ["1"],
+        },
+    )
+    assert connection.messages[-1]["success"] is False
+    assert connection.messages[-1]["error"]["code"] == "unauthorized"

@@ -88,13 +88,17 @@ def _media_players(hass: HomeAssistant) -> list[dict[str, str]]:
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_TYPE_GET_CONFIG})
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_get_config(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Return settings data for the custom configuration panel."""
+    """Return settings data for the custom configuration panel.
+
+    Never returns the stored listen key — only whether one is configured.
+    """
 
     entry, runtime = _entry_runtime(hass)
     if entry is None or runtime is None:
@@ -133,12 +137,13 @@ async def ws_get_config(
             for fav in favourites
         ]
 
+    stored_key = str(entry.data.get(CONF_LISTEN_KEY, "")).strip()
     connection.send_result(
         msg["id"],
         {
             "default_media_player": entry.options.get(CONF_DEFAULT_MEDIA_PLAYER),
             "stream_quality": entry.options.get(CONF_STREAM_QUALITY, DEFAULT_STREAM_QUALITY),
-            CONF_LISTEN_KEY: str(entry.data.get(CONF_LISTEN_KEY, "")),
+            "has_listen_key": bool(stored_key),
             "qualities": [
                 {"value": key, "label": QUALITY_LABELS[key]} for key in STREAM_QUALITIES
             ],
@@ -156,16 +161,17 @@ async def ws_get_config(
         vol.Required(CONF_DEFAULT_MEDIA_PLAYER): cv.entity_id,
         vol.Required(CONF_STREAM_QUALITY): vol.In(STREAM_QUALITIES),
         vol.Required(CONF_FAVOURITES): [cv.string],
-        vol.Required(CONF_LISTEN_KEY): cv.string,
+        vol.Optional(CONF_LISTEN_KEY): cv.string,
     }
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_set_config(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Persist speaker, quality, favourites, and listen key from the settings panel."""
+    """Persist speaker, quality, favourites, and optional new listen key."""
 
     try:
         await _async_ws_set_config(hass, connection, msg)
@@ -205,33 +211,34 @@ async def _async_ws_set_config(
         connection.send_error(msg["id"], "no_favourites", "Select at least one favourite")
         return
 
-    listen_key = str(msg.get(CONF_LISTEN_KEY, "")).strip()
     previous_key = str(entry.data.get(CONF_LISTEN_KEY, "")).strip()
-    if listen_key and listen_key != previous_key:
-        try:
-            await runtime.coordinator.client.async_validate_listen_key(listen_key)
-        except InvalidListenKeyError:
-            connection.send_error(msg["id"], "invalid_auth", "The listen key was rejected")
-            return
-        except (CannotConnectError, InvalidResponseError) as err:
-            connection.send_error(msg["id"], "cannot_connect", describe_request_error(err))
-            return
+    # Only replace the stored key when the client sends a non-empty new value.
+    # Omitted or blank listen_key leaves the existing key unchanged (never echoed).
+    requested_key = msg.get(CONF_LISTEN_KEY)
+    listen_key_changed = False
+    if requested_key is not None:
+        listen_key = str(requested_key).strip()
+        if listen_key and listen_key != previous_key:
+            try:
+                await runtime.coordinator.client.async_validate_listen_key(listen_key)
+            except InvalidListenKeyError:
+                connection.send_error(msg["id"], "invalid_auth", "The listen key was rejected")
+                return
+            except (CannotConnectError, InvalidResponseError) as err:
+                connection.send_error(msg["id"], "cannot_connect", describe_request_error(err))
+                return
+            data = dict(entry.data)
+            data[CONF_LISTEN_KEY] = listen_key
+            hass.config_entries.async_update_entry(entry, data=data)
+            runtime.coordinator.client.set_listen_key(listen_key)
+            listen_key_changed = True
+            previous_key = listen_key
 
     options = dict(entry.options)
     options[CONF_DEFAULT_MEDIA_PLAYER] = entity_id
     options[CONF_STREAM_QUALITY] = str(msg[CONF_STREAM_QUALITY])
     options[CONF_FAVOURITES] = [fav.as_dict() for fav in merged]
-
-    update_kwargs: dict[str, Any] = {"options": options}
-    if listen_key != previous_key:
-        data = dict(entry.data)
-        data[CONF_LISTEN_KEY] = listen_key
-        update_kwargs["data"] = data
-
-    hass.config_entries.async_update_entry(entry, **update_kwargs)
-
-    if listen_key != previous_key:
-        runtime.coordinator.client.set_listen_key(listen_key or None)
+    hass.config_entries.async_update_entry(entry, options=options)
 
     if runtime.entity is not None:
         runtime.entity.async_on_options_update()
@@ -242,7 +249,7 @@ async def _async_ws_set_config(
         runtime.activity.note(
             "settings_saved",
             f"speaker={entity_id} favourites={len(merged)} listen_key_changed="
-            f"{listen_key != previous_key}",
+            f"{listen_key_changed}",
         )
 
     connection.send_result(
@@ -250,7 +257,7 @@ async def _async_ws_set_config(
         {
             "default_media_player": entity_id,
             "stream_quality": options[CONF_STREAM_QUALITY],
-            CONF_LISTEN_KEY: listen_key,
+            "has_listen_key": bool(previous_key),
             "favourites": [
                 _favourite_payload(view) for view in favourite_views(merged, catalogue)
             ],

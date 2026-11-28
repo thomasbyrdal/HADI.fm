@@ -11,7 +11,7 @@ function configPayload() {
   return {
     default_media_player: "media_player.kitchen",
     stream_quality: "premium_high",
-    listen_key: "stored-listen-key",
+    has_listen_key: true,
     qualities: [{ value: "premium_high", label: "MP3 320" }],
     media_players: [{ entity_id: "media_player.kitchen", name: "Kitchen" }],
     networks: [
@@ -79,9 +79,9 @@ describe("difm-radio-settings", () => {
 
     expect(el.querySelectorAll(".content > .section:last-of-type .tile").length).toBe(1);
     expect(el.querySelector("[data-action='open-add']")).toBeTruthy();
-    expect((el.querySelector("input[name='listen_key']") as HTMLInputElement).value).toBe(
-      "stored-listen-key",
-    );
+    expect((el.querySelector("input[name='listen_key']") as HTMLInputElement).value).toBe("");
+    expect(el.textContent).toContain("A listen key is stored on the server");
+    expect(el.textContent).not.toContain("stored-listen-key");
     const save = el.querySelector("[data-action='save']") as HTMLButtonElement;
     expect(save.disabled).toBe(true);
 
@@ -110,7 +110,7 @@ describe("difm-radio-settings", () => {
     callWS.mockResolvedValueOnce({
       default_media_player: "media_player.kitchen",
       stream_quality: "premium_high",
-      listen_key: "changed-key",
+      has_listen_key: true,
       favourites: [
         configPayload().stations[0],
         configPayload().stations[1],
@@ -126,6 +126,41 @@ describe("difm-radio-settings", () => {
         }),
       );
     });
+    expect((el.querySelector("input[name='listen_key']") as HTMLInputElement).value).toBe("");
+  });
+
+  it("omits listen_key when saving without a replacement", async () => {
+    const callWS = vi.fn().mockResolvedValue(configPayload());
+    const el = document.createElement(SETTINGS_ELEMENT) as DifmRadioSettings;
+    document.body.appendChild(el);
+    el.hass = { states: {}, callWS };
+
+    await vi.waitFor(() => {
+      expect(el.querySelector(".grid .tile")).toBeTruthy();
+    });
+
+    (el.querySelector("[data-action='open-add']") as HTMLButtonElement).click();
+    (el.querySelector("[data-action='add-station']") as HTMLElement).click();
+    (el.querySelector("[data-action='apply-add']") as HTMLButtonElement).click();
+
+    callWS.mockResolvedValueOnce({
+      default_media_player: "media_player.kitchen",
+      stream_quality: "premium_high",
+      has_listen_key: true,
+      favourites: [configPayload().stations[0], configPayload().stations[1]],
+    });
+    (el.querySelector("[data-action='save']") as HTMLButtonElement).click();
+
+    await vi.waitFor(() => {
+      expect(callWS).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "difm_radio/set_config",
+          favourites: ["1", "2"],
+        }),
+      );
+    });
+    const lastCall = callWS.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(lastCall).not.toHaveProperty("listen_key");
   });
 
   it("does not redraw the DOM on every hass update or reattach", async () => {
@@ -140,7 +175,7 @@ describe("difm-radio-settings", () => {
 
     const tile = el.querySelector(".grid .tile");
     const listen = el.querySelector("input[name='listen_key']") as HTMLInputElement;
-    expect(listen.value).toBe("stored-listen-key");
+    expect(listen.value).toBe("");
 
     el.hass = { states: { "sensor.tick": { entity_id: "sensor.tick", state: "1", attributes: {} } }, callWS };
     el.disconnectedCallback();
@@ -148,9 +183,7 @@ describe("difm-radio-settings", () => {
     el.hass = { states: { "sensor.tick": { entity_id: "sensor.tick", state: "2", attributes: {} } }, callWS };
 
     expect(el.querySelector(".grid .tile")).toBe(tile);
-    expect((el.querySelector("input[name='listen_key']") as HTMLInputElement).value).toBe(
-      "stored-listen-key",
-    );
+    expect((el.querySelector("input[name='listen_key']") as HTMLInputElement).value).toBe("");
     expect(callWS).toHaveBeenCalledTimes(1);
   });
 
