@@ -10,6 +10,7 @@ import {
   type StationOption,
 } from "./settings-types";
 
+/** Escape text for safe insertion into HTML templates. */
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -18,14 +19,20 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** Find a station option by id, or undefined when missing. */
 function stationById(stations: StationOption[], id: string): StationOption | undefined {
   return stations.find((item) => item.id === id);
 }
 
+/** Return true when two string lists are equal in order and content. */
 function sameIds(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
+/**
+ * Turn a websocket / thrown error into a short user-visible message.
+ * @param err Unknown rejection value from `callWS` or similar.
+ */
 function formatError(err: unknown): string {
   if (err instanceof Error) {
     return err.message || err.name;
@@ -52,6 +59,7 @@ function formatError(err: unknown): string {
   return String(err);
 }
 
+/** Admin settings panel: speaker, quality, listen-key status, and favourites. */
 export class DifmRadioSettings extends HTMLElement {
   private _hass: HomeAssistant | null = null;
   private _loaded = false;
@@ -63,6 +71,7 @@ export class DifmRadioSettings extends HTMLElement {
   private _config: SettingsConfig | null = null;
   private _speaker = "";
   private _quality = "";
+  /** Replacement listen key typed by the admin; never filled from the server. */
   private _listenKey = "";
   private _favouriteIds: string[] = [];
   private _baselineSpeaker = "";
@@ -112,6 +121,7 @@ export class DifmRadioSettings extends HTMLElement {
     // Keep listeners and in-memory state across brief HA reparenting.
   }
 
+  /** True when speaker, quality, listen-key draft, or favourites differ from baseline. */
   private _isDirty(): boolean {
     return (
       this._speaker !== this._baselineSpeaker ||
@@ -121,6 +131,7 @@ export class DifmRadioSettings extends HTMLElement {
     );
   }
 
+  /** Snapshot current form values so Save stays disabled until something changes. */
   private _captureBaseline(): void {
     this._baselineSpeaker = this._speaker;
     this._baselineQuality = this._quality;
@@ -128,6 +139,7 @@ export class DifmRadioSettings extends HTMLElement {
     this._baselineFavouriteIds = [...this._favouriteIds];
   }
 
+  /** Enable/disable the Save button from the current dirty/saving state. */
   private _syncSaveButton(): void {
     const button = this.querySelector(
       "[data-action='save']",
@@ -292,6 +304,10 @@ export class DifmRadioSettings extends HTMLElement {
     });
   }
 
+  /**
+   * Fetch settings over websocket and populate the form.
+   * Uses `has_listen_key` only — the stored key is never returned.
+   */
   private async _load(): Promise<void> {
     if (!this._hass || this._loading) {
       return;
@@ -329,6 +345,10 @@ export class DifmRadioSettings extends HTMLElement {
     }
   }
 
+  /**
+   * Persist form values. Sends `listen_key` only when the admin typed a replacement;
+   * blank keeps the stored key.
+   */
   private async _save(): Promise<void> {
     if (!this._hass || this._saving) {
       return;

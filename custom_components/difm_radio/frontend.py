@@ -62,13 +62,24 @@ def settings_module_url() -> str:
 
 
 def resource_url_path(url: str) -> str:
-    """Strip a cache-busting query string from a resource URL."""
+    """Strip a cache-busting query string from a resource URL.
+
+    Args:
+        url: Full Lovelace resource URL, possibly with ``?v=…``.
+
+    Returns:
+        Path portion before ``?``.
+    """
 
     return str(url).split("?", 1)[0]
 
 
 def is_our_card_resource(url: str) -> bool:
-    """Return True if *url* points at this integration's card."""
+    """Return True if *url* points at this integration's card.
+
+    Args:
+        url: Lovelace resource URL to compare.
+    """
 
     return resource_url_path(url) == card_resource_path()
 
@@ -80,9 +91,15 @@ def www_path() -> Path:
 
 
 def _www_static_status(path: Path) -> str | None:
-    """Return a warning if www assets are incomplete; None when ready.
+    """Check that required www assets exist.
 
-    Runs filesystem checks intended for ``async_add_executor_job``.
+    Args:
+        path: Absolute ``www`` directory under the integration package.
+
+    Returns:
+        Warning string if something is missing, otherwise ``None``.
+
+    Intended to run via ``hass.async_add_executor_job``.
     """
 
     if not path.is_dir():
@@ -100,7 +117,11 @@ def _www_static_status(path: Path) -> str | None:
 
 
 async def async_register_frontend(hass) -> None:
-    """Serve frontend assets, Lovelace card, and settings panel. Safe to call more than once."""
+    """Serve frontend assets, Lovelace card, and settings panel.
+
+    Args:
+        hass: Home Assistant instance. Safe to call more than once.
+    """
 
     await _async_register_static_path(hass)
     if not hass.data.get(_PATH_FLAG):
@@ -112,6 +133,12 @@ async def async_register_frontend(hass) -> None:
 
 
 async def _async_register_static_path(hass) -> None:
+    """Register ``/difm_radio`` as a static HTTP path once.
+
+    Args:
+        hass: Home Assistant instance.
+    """
+
     if hass.data.get(_PATH_FLAG):
         return
     path = www_path()
@@ -135,6 +162,13 @@ async def _async_register_static_path(hass) -> None:
 
 
 async def _async_register_card_module(hass, attempt: int = 0) -> None:
+    """Ensure a Lovelace module resource points at the card loader.
+
+    Args:
+        hass: Home Assistant instance.
+        attempt: Retry counter while waiting for Lovelace to become ready.
+    """
+
     if hass.data.get(_MODULE_FLAG):
         return
     if not hass.data.get(_PATH_FLAG):
@@ -212,6 +246,13 @@ async def _async_register_card_module(hass, attempt: int = 0) -> None:
 
 
 def _schedule_retry(hass, attempt: int) -> None:
+    """Retry card resource registration after Lovelace finishes starting.
+
+    Args:
+        hass: Home Assistant instance.
+        attempt: Current attempt index passed into the next registration call.
+    """
+
     from homeassistant.helpers.event import async_call_later
 
     async_call_later(
@@ -222,7 +263,11 @@ def _schedule_retry(hass, attempt: int) -> None:
 
 
 async def _async_load_resources(resources: Any) -> None:
-    """Load stored Lovelace resources before creating items."""
+    """Load stored Lovelace resources before creating items.
+
+    Args:
+        resources: Lovelace resource collection (storage mode).
+    """
 
     if hasattr(resources, "async_get_info"):
         with contextlib.suppress(Exception):
@@ -234,6 +279,12 @@ async def _async_load_resources(resources: Any) -> None:
 
 
 async def _async_upsert_resource(resources: Any) -> None:
+    """Create or update the Dashboard resource for this card.
+
+    Args:
+        resources: Loaded Lovelace resource collection.
+    """
+
     url = card_module_url()
     items = list(resources.async_items())
     for item in items:
@@ -253,6 +304,12 @@ async def _async_upsert_resource(resources: Any) -> None:
 
 
 def _register_extra_js_url(hass) -> None:
+    """Fall back to frontend extra JS when Lovelace is not in storage mode.
+
+    Args:
+        hass: Home Assistant instance.
+    """
+
     try:
         from homeassistant.components.frontend import add_extra_js_url
 
@@ -269,7 +326,11 @@ def _register_extra_js_url(hass) -> None:
 
 
 async def _async_register_settings_panel(hass) -> None:
-    """Register the Configure / sidebar settings panel."""
+    """Register the Configure / sidebar settings panel (admin only).
+
+    Args:
+        hass: Home Assistant instance.
+    """
 
     if hass.data.get(_PANEL_FLAG):
         return

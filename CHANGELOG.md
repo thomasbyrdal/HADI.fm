@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.8 — 2026-11-28
+
+- Updated brand icon from `brand/hadifm.png` (Marketplace/HA icon assets regenerated)
+- Added more comments / docstrings across Python and frontend helpers
+
 ## 0.2.7 — 2026-11-28
 
 - Show a clear configured/missing listen-key status in the settings panel without revealing the key

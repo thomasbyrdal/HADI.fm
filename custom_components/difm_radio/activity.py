@@ -18,6 +18,8 @@ _HISTORY_SIZE = 24
 
 
 def _utc_now() -> str:
+    """Return an ISO-8601 UTC timestamp without microseconds."""
+
     return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
@@ -31,7 +33,13 @@ class ActivityTracker:
     _history: deque[dict[str, str]] = field(default_factory=lambda: deque(maxlen=_HISTORY_SIZE))
 
     def note(self, action: str, detail: str = "", *, level: int = logging.INFO) -> None:
-        """Record an action and emit a log line."""
+        """Record an action and emit a log line.
+
+        Args:
+            action: Short machine-readable action id (for example ``settings_saved``).
+            detail: Optional non-secret context string.
+            level: Logging level for the accompanying log line.
+        """
 
         safe_detail = (detail or "").strip()
         self.last_action = action
@@ -49,7 +57,12 @@ class ActivityTracker:
             _LOGGER.log(level, "DI.FM Radio [%s] %s", self.last_at, action)
 
     def warn_with_context(self, message: str, *args: Any) -> None:
-        """Log a warning that includes the last known action."""
+        """Log a warning that includes the last known action.
+
+        Args:
+            message: printf-style warning template or plain string.
+            *args: Optional interpolation values for *message*.
+        """
 
         context = self.summary()
         _LOGGER.warning(
@@ -61,7 +74,11 @@ class ActivityTracker:
         )
 
     def summary(self) -> dict[str, Any]:
-        """Return a diagnostics-safe snapshot of recent activity."""
+        """Return a diagnostics-safe snapshot of recent activity.
+
+        Returns:
+            Dict with last action fields and a short ``recent`` history list.
+        """
 
         return {
             "last_action": self.last_action,

@@ -3,10 +3,16 @@
 const ready = new Map<string, string>();
 const inflight = new Map<string, Promise<string>>();
 
+/** Return a cached artwork URL if it has already loaded successfully. */
 export function peekArtwork(url: string): string | null {
   return ready.get(url) ?? null;
 }
 
+/**
+ * Load an artwork URL into the browser cache.
+ * @param url Absolute artwork URL.
+ * @returns Resolves to the same URL once the image has loaded.
+ */
 export function loadArtwork(url: string): Promise<string> {
   const cached = ready.get(url);
   if (cached) {
@@ -36,6 +42,10 @@ export function loadArtwork(url: string): Promise<string> {
   return task;
 }
 
+/**
+ * Start loading artwork URLs without awaiting them.
+ * @param urls Artwork URLs; falsy values are ignored.
+ */
 export function prefetchArtwork(urls: Iterable<string | null | undefined>): void {
   const seen = new Set<string>();
   for (const raw of urls) {
@@ -49,7 +59,7 @@ export function prefetchArtwork(urls: Iterable<string | null | undefined>): void
   }
 }
 
-/** Test helper. */
+/** Clear the in-memory artwork cache (used by unit tests). */
 export function clearArtworkCache(): void {
   ready.clear();
   inflight.clear();

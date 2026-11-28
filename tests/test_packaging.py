@@ -18,10 +18,13 @@ def test_hacs_and_manifest_required_fields() -> None:
         assert manifest.get(key), key
     assert manifest["domain"] == "difm_radio"
     assert manifest["config_flow"] is True
+    assert (ROOT / "brand" / "hadifm.png").is_file()
     assert (ROOT / "brand" / "icon.png").is_file()
     assert (INTEGRATION / "brand" / "icon.png").is_file()
     assert (INTEGRATION / "brand" / "icon.png").stat().st_size > 10_000
     assert (INTEGRATION / "brand" / "icon@2x.png").is_file()
+    assert (INTEGRATION / "brand" / "dark_icon.png").is_file()
+    assert (INTEGRATION / "brand" / "dark_icon@2x.png").is_file()
     assert not (INTEGRATION / "brand" / "logo.png").exists()
     assert not (INTEGRATION / "brand" / "logo@2x.png").exists()
     assert "icon" not in manifest

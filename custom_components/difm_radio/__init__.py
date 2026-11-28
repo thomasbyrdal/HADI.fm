@@ -38,7 +38,15 @@ __all__ = [
 
 
 async def async_setup(hass, _config) -> bool:
-    """Register the Lovelace card before config entries load."""
+    """Register the Lovelace card and websocket API before config entries load.
+
+    Args:
+        hass: Home Assistant instance.
+        _config: YAML config (unused; config-entry only).
+
+    Returns:
+        Always ``True`` when registration completes.
+    """
 
     from .frontend import async_register_frontend
     from .websocket_api import async_register_websocket_api
@@ -49,7 +57,19 @@ async def async_setup(hass, _config) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up DI.FM Radio from a config entry."""
+    """Set up DI.FM Radio from a config entry.
+
+    Args:
+        hass: Home Assistant instance.
+        entry: Config entry that holds the listen key and options.
+
+    Returns:
+        ``True`` when platforms and services are ready.
+
+    Raises:
+        ConfigEntryAuthFailed: Missing or rejected listen key.
+        ConfigEntryNotReady: Temporary API connectivity failure.
+    """
 
     from homeassistant.const import Platform
     from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -106,7 +126,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Apply options without tearing down an owned playback session."""
+    """Apply options/data updates without tearing down an owned playback session.
+
+    Args:
+        hass: Home Assistant instance.
+        entry: Updated config entry.
+    """
 
     runtime = entry.runtime_data
     if runtime.activity is not None:
@@ -120,7 +145,15 @@ async def async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a config entry and stop a session we still own."""
+    """Unload a config entry and stop a session we still own.
+
+    Args:
+        hass: Home Assistant instance.
+        entry: Config entry being removed or reloaded.
+
+    Returns:
+        ``True`` when platforms unloaded successfully.
+    """
 
     from homeassistant.const import Platform
 
@@ -145,6 +178,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload the config entry after reauth."""
+    """Reload the config entry after reauth.
+
+    Args:
+        hass: Home Assistant instance.
+        entry: Config entry to reload.
+    """
 
     await hass.config_entries.async_reload(entry.entry_id)

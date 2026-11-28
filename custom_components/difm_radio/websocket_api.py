@@ -35,7 +35,11 @@ WS_TYPE_SET_CONFIG = f"{DOMAIN}/set_config"
 
 @callback
 def async_register_websocket_api(hass: HomeAssistant) -> None:
-    """Register websocket commands once."""
+    """Register admin settings websocket commands once per Home Assistant run.
+
+    Args:
+        hass: Home Assistant instance.
+    """
 
     if hass.data.get(f"{DOMAIN}_websocket"):
         return
@@ -45,6 +49,15 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
 
 
 def _entry_runtime(hass: HomeAssistant):
+    """Return the loaded config entry and its runtime data, if any.
+
+    Args:
+        hass: Home Assistant instance.
+
+    Returns:
+        ``(entry, runtime)`` when the integration is set up, otherwise ``(None, None)``.
+    """
+
     for entry in hass.config_entries.async_entries(DOMAIN):
         runtime = getattr(entry, "runtime_data", None)
         if runtime is not None:
@@ -53,6 +66,15 @@ def _entry_runtime(hass: HomeAssistant):
 
 
 def _station_payload(station) -> dict[str, Any]:
+    """Serialize a catalogue station for the settings panel.
+
+    Args:
+        station: Live catalogue ``Station``.
+
+    Returns:
+        JSON-safe dict with id, name, network, key, artwork, and availability.
+    """
+
     return {
         "id": station.id,
         "name": station.name,
@@ -64,6 +86,15 @@ def _station_payload(station) -> dict[str, Any]:
 
 
 def _favourite_payload(view) -> dict[str, Any]:
+    """Serialize a favourite view for the settings panel.
+
+    Args:
+        view: ``FavouriteView`` combining stored favourite + live station state.
+
+    Returns:
+        JSON-safe dict matching the station payload shape.
+    """
+
     return {
         "id": view.id,
         "name": view.name,
@@ -75,6 +106,15 @@ def _favourite_payload(view) -> dict[str, Any]:
 
 
 def _media_players(hass: HomeAssistant) -> list[dict[str, str]]:
+    """List media_player entities for the default-speaker dropdown.
+
+    Args:
+        hass: Home Assistant instance.
+
+    Returns:
+        Sorted list of ``{entity_id, name}`` dicts.
+    """
+
     players: list[dict[str, str]] = []
     for state in hass.states.async_all(Platform.MEDIA_PLAYER):
         players.append(
@@ -98,6 +138,11 @@ async def ws_get_config(
     """Return settings data for the custom configuration panel.
 
     Never returns the stored listen key — only whether one is configured.
+
+    Args:
+        hass: Home Assistant instance.
+        connection: Websocket connection (must be admin).
+        msg: Incoming command message including ``id``.
     """
 
     entry, runtime = _entry_runtime(hass)
@@ -171,7 +216,14 @@ async def ws_set_config(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Persist speaker, quality, favourites, and optional new listen key."""
+    """Persist speaker, quality, favourites, and optional new listen key.
+
+    Args:
+        hass: Home Assistant instance.
+        connection: Websocket connection (must be admin).
+        msg: Command payload with speaker, quality, favourites, and optional
+            ``listen_key`` (omit or blank to keep the stored key).
+    """
 
     try:
         await _async_ws_set_config(hass, connection, msg)
@@ -184,6 +236,14 @@ async def _async_ws_set_config(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
+    """Validate and write settings from ``ws_set_config``.
+
+    Args:
+        hass: Home Assistant instance.
+        connection: Websocket connection used for result/error replies.
+        msg: Validated set_config payload.
+    """
+
     entry, runtime = _entry_runtime(hass)
     if entry is None or runtime is None:
         connection.send_error(msg["id"], "not_configured", "DI.FM Radio is not configured")

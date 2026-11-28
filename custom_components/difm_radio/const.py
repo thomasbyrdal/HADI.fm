@@ -65,6 +65,6 @@ CARD_FILENAME: Final = "difm-radio-card.js"
 CARD_BUNDLE_FILENAME: Final = "difm-radio-card.bundle.js"
 SETTINGS_FILENAME: Final = "difm-radio-settings.js"
 PANEL_URL_PATH: Final = "difm-radio-settings"
-INTEGRATION_VERSION: Final = "0.2.7"
+INTEGRATION_VERSION: Final = "0.2.8"
 
 TO_REDACT: Final = {CONF_LISTEN_KEY, "listen_key"}

@@ -33,6 +33,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   playback_failed: "The speaker could not start the stream.",
 };
 
+/**
+ * Normalize Lovelace card YAML into a safe runtime config.
+ * @param config Raw card config from the dashboard editor.
+ * @returns Normalized card options used by the renderer.
+ */
 export function normalizeConfig(config: CardConfig | null | undefined): NormalizedConfig {
   if (!config || typeof config !== "object") {
     throw new Error("Invalid configuration");
@@ -50,6 +55,11 @@ export function normalizeConfig(config: CardConfig | null | undefined): Normaliz
   };
 }
 
+/**
+ * Return true when *entityId* is this integration's logical media player.
+ * @param hass Home Assistant object from the card.
+ * @param entityId Candidate entity id.
+ */
 export function isRadioEntity(
   hass: HomeAssistant | null | undefined,
   entityId: string,
@@ -61,6 +71,11 @@ export function isRadioEntity(
   return attrs.integration === DOMAIN || Array.isArray(attrs.favourites);
 }
 
+/**
+ * Return true when *entityId* is the favourites sensor for this integration.
+ * @param hass Home Assistant object from the card.
+ * @param entityId Candidate entity id.
+ */
 export function isFavouritesSensor(
   hass: HomeAssistant | null | undefined,
   entityId: string,
@@ -72,6 +87,12 @@ export function isFavouritesSensor(
   return attrs.integration === DOMAIN && Array.isArray(attrs.favourites);
 }
 
+/**
+ * Resolve the raw favourites list for the card (sensor preferred when present).
+ * @param hass Home Assistant object from the card.
+ * @param radioEntityId Logical media_player entity id.
+ * @param attrs Attributes already read from that media player.
+ */
 export function resolveFavouritesRaw(
   hass: HomeAssistant | null | undefined,
   radioEntityId: string,
@@ -196,6 +217,7 @@ export function selectedFavourite(
   return favourites.find((tile) => tile.id === stationId) ?? null;
 }
 
+/** Map a network key to a display label, or null when empty. */
 export function networkLabel(network: string | null | undefined): string | null {
   if (!network) {
     return null;
@@ -203,6 +225,11 @@ export function networkLabel(network: string | null | undefined): string | null 
   return NETWORK_LABELS[network] ?? network;
 }
 
+/**
+ * Map a backend error code to a user-facing message.
+ * @param code Integration error code from entity attributes/services.
+ * @param fallback Optional free-text fallback (scrubbed before return).
+ */
 export function errorMessage(code: string | null | undefined, fallback?: string | null): string | null {
   if (code && ERROR_MESSAGES[code]) {
     return ERROR_MESSAGES[code];
@@ -213,11 +240,16 @@ export function errorMessage(code: string | null | undefined, fallback?: string 
   return code ? "Playback failed." : null;
 }
 
+/** Remove stream URLs and listen_key query fragments from error text. */
 export function sanitizeError(text: string): string {
   const withoutUrls = text.replace(/https?:\/\/\S+/gi, "[redacted]");
   return withoutUrls.replace(/listen_key=[^&\s]*/gi, "listen_key=REDACTED");
 }
 
+/**
+ * Parse raw favourites attributes into card tiles.
+ * @param raw Entity attribute value (expected array of objects).
+ */
 export function parseFavourites(raw: unknown): FavouriteTile[] {
   if (!Array.isArray(raw)) {
     return [];
@@ -248,6 +280,10 @@ export function parseFavourites(raw: unknown): FavouriteTile[] {
   return tiles;
 }
 
+/**
+ * Resolve which entity exposes volume and whether VOLUME_SET is supported.
+ * Prefers the physical speaker when known, otherwise the logical player.
+ */
 export function resolveVolume(
   hass: HomeAssistant | null | undefined,
   config: NormalizedConfig,
@@ -274,6 +310,11 @@ export function resolveVolume(
   };
 }
 
+/**
+ * Derive the full card view model from Home Assistant state.
+ * @param hass Home Assistant object from the card.
+ * @param config Normalized Lovelace card config.
+ */
 export function deriveView(hass: HomeAssistant | null | undefined, config: NormalizedConfig): CardView {
   const entityId = resolveRadioEntity(hass, config);
   const entity = entityId && hass?.states[entityId] ? hass.states[entityId] : null;
@@ -325,6 +366,7 @@ export function deriveView(hass: HomeAssistant | null | undefined, config: Norma
   };
 }
 
+/** Stable JSON signature used to skip unnecessary card re-renders. */
 export function viewSignature(view: CardView): string {
   return JSON.stringify({
     entityId: view.entityId,
@@ -340,6 +382,10 @@ export function viewSignature(view: CardView): string {
   });
 }
 
+/**
+ * Debounce / ignore duplicate favourite taps while a play is pending or already playing.
+ * @returns True when the tap should be ignored.
+ */
 export function shouldIgnoreTap(
   pendingStation: string | null,
   lastTapAt: number,
@@ -354,6 +400,7 @@ export function shouldIgnoreTap(
   return Boolean(lastTapAt && now - lastTapAt < TAP_DEBOUNCE_MS && stationId === playingStationId);
 }
 
+/** Build `difm_radio.play_station` service data for a favourite tap. */
 export function playServiceData(stationId: string, speakerOverride: string): Record<string, string> {
   const data: Record<string, string> = { station_id: stationId };
   if (speakerOverride) {
@@ -362,6 +409,7 @@ export function playServiceData(stationId: string, speakerOverride: string): Rec
   return data;
 }
 
+/** Approximate Lovelace card height from favourite count and column layout. */
 export function cardSize(favouriteCount: number, columns: number): number {
   const cols = columns > 0 ? columns : 4;
   const rows = favouriteCount === 0 ? 1 : Math.ceil(favouriteCount / cols);
